@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Python Adventure: The Lost Code</title>
+    <meta
+      name="description"
+      content="Repair the Code. Restore the World. Become a Python Hero. An interactive educational Python adventure for Level 2 programming students."
+    />
+    <link id="fallback-dist-css" rel="stylesheet" href="./dist/assets/app.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script id="fallback-dist-js">
+      if (
+        window.location.protocol === 'file:' ||
+        window.location.hostname.indexOf('github.io') !== -1 ||
+        window.location.port !== '5173'
+      ) {
+        var scriptEl = document.createElement('script');
+        scriptEl.src = './dist/assets/app.js';
+        scriptEl.defer = true;
+        document.body.appendChild(scriptEl);
+      }
+    </script>
+  </body>
+</html>
