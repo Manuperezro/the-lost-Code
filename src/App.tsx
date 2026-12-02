@@ -9,18 +9,22 @@ import {
   Accessibility,
   ShieldCheck,
   Map,
+  Home,
+  User,
 } from 'lucide-react';
 import { WORLDS } from './data/worlds';
 import { ALL_MISSIONS, getMissionById } from './data/missions';
 import { useGameProgress } from './hooks/useGameProgress';
+import { MainMenu } from './components/MainMenu';
 import { WorldMap } from './components/WorldMap';
 import { MissionScreen } from './components/MissionScreen';
 import { CodeJournalModal } from './components/CodeJournalModal';
 import { TeacherMenuModal } from './components/TeacherMenuModal';
 import { FinalResultsScreen } from './components/FinalResultsScreen';
+import { CodeFragmentSprite } from './components/PixelSprites';
 import { sound } from './engine/sound';
 
-type ViewMode = 'map' | 'mission' | 'results';
+type ViewMode = 'menu' | 'map' | 'mission' | 'results';
 
 export const App: React.FC = () => {
   const {
@@ -37,6 +41,7 @@ export const App: React.FC = () => {
     saveDraftCode,
     completeMission,
     setLastPlayed,
+    setPlayerNickname,
     toggleMute,
     toggleReducedMotion,
     toggleTeacherUnlockAll,
@@ -44,7 +49,7 @@ export const App: React.FC = () => {
     resetProgress,
   } = useGameProgress();
 
-  const [view, setView] = useState<ViewMode>('map');
+  const [view, setView] = useState<ViewMode>('menu');
   const [activeMissionId, setActiveMissionId] = useState<number>(state.lastPlayedMissionId || 1);
   const [journalOpen, setJournalOpen] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
@@ -62,6 +67,8 @@ export const App: React.FC = () => {
   const activeMission = getMissionById(activeMissionId) ?? ALL_MISSIONS[0];
   const activeWorld = WORLDS.find((w) => w.id === activeMission.worldId) ?? WORLDS[0];
   const nextMission = getMissionById(activeMission.id + 1);
+  const playerNickname = state.playerNickname || 'ByteRunner';
+  const hasSavedProgress = completedSet.size > 0;
 
   return (
     <div className="app-shell">
@@ -78,15 +85,16 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Top Navigation & HUD Bar */}
+      {/* Game HUD Top Bar */}
       <header className="top-hud">
         <button
           type="button"
           className="brand-btn"
           onClick={() => {
             sound.click();
-            setView('map');
+            setView('menu');
           }}
+          title="Return to Main Title Screen"
         >
           <span className="brand-icon" aria-hidden="true">
             <ShieldCheck size={20} />
@@ -97,20 +105,56 @@ export const App: React.FC = () => {
           </span>
         </button>
 
-        <div className="hud-rank-block" aria-label={`Rank Level ${rankInfo.current.level}: ${rankInfo.current.title}`}>
-          <div className="hud-rank-row">
-            <span className="rank-level">LVL {rankInfo.current.level}</span>
-            <span className="rank-title">{rankInfo.current.title}</span>
-            <span className="rank-xp">
-              <Sparkles size={13} /> {totalXp} XP
-            </span>
+        <div className="hud-center-cluster">
+          <div className="hud-player-chip" title="Player Nickname">
+            <User size={13} />
+            <span>{playerNickname}</span>
           </div>
-          <div className="xp-bar-track" title={rankInfo.next ? `Next rank: ${rankInfo.next.title} (${rankInfo.next.minXp} XP)` : 'Max Rank Reached!'}>
-            <div className="xp-bar-fill" style={{ width: `${rankInfo.progressPercent}%` }} />
+
+          <div
+            className="hud-rank-block"
+            aria-label={`Rank Level ${rankInfo.current.level}: ${rankInfo.current.title}`}
+          >
+            <div className="hud-rank-row">
+              <span className="rank-level">LVL {rankInfo.current.level}</span>
+              <span className="rank-title">{rankInfo.current.title}</span>
+              <span className="rank-xp">
+                <Sparkles size={13} /> {totalXp} XP
+              </span>
+            </div>
+            <div
+              className="xp-bar-track"
+              title={
+                rankInfo.next
+                  ? `Next rank: ${rankInfo.next.title} (${rankInfo.next.minXp} XP)`
+                  : 'Max Rank Reached!'
+              }
+            >
+              <div className="xp-bar-fill" style={{ width: `${rankInfo.progressPercent}%` }} />
+            </div>
+          </div>
+
+          <div className="hud-fragment-chip" title="Code Fragments Recovered">
+            <CodeFragmentSprite size={18} color="#38bdf8" collected />
+            <span>{completedSet.size}/40</span>
           </div>
         </div>
 
         <nav className="hud-actions" aria-label="Game tools">
+          {view !== 'menu' && (
+            <button
+              type="button"
+              className="hud-btn"
+              onClick={() => {
+                sound.click();
+                setView('menu');
+              }}
+              title="Main Menu"
+            >
+              <Home size={15} /> <span>Title</span>
+            </button>
+          )}
+
           {view !== 'map' && (
             <button
               type="button"
@@ -154,7 +198,7 @@ export const App: React.FC = () => {
             className={`hud-icon-btn ${state.muted ? 'is-off' : ''}`}
             onClick={toggleMute}
             aria-label={state.muted ? 'Unmute sound effects' : 'Mute sound effects'}
-            title={state.muted ? 'Sound Muted (Click to unmute)' : 'Mute Sound'}
+            title={state.muted ? 'Sound OFF (Click to turn ON)' : 'Sound ON (Click to mute)'}
           >
             {state.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
@@ -182,7 +226,31 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="main-stage">
+      <main className={`main-stage ${view === 'menu' ? 'stage-full-bleed' : ''}`}>
+        {view === 'menu' && (
+          <MainMenu
+            playerNickname={playerNickname}
+            onChangeNickname={setPlayerNickname}
+            hasSavedProgress={hasSavedProgress}
+            completedCount={completedSet.size}
+            completedWorldsCount={completedWorlds.length}
+            totalXp={totalXp}
+            muted={state.muted}
+            onToggleMute={toggleMute}
+            onStartNewOrFirst={() => openMission(1)}
+            onContinueAdventure={() => openMission(state.lastPlayedMissionId || 1)}
+            onOpenWorldMap={() => setView('map')}
+            onOpenAchievements={() => {
+              setView('map');
+              window.setTimeout(() => {
+                document
+                  .getElementById('achievements-section')
+                  ?.scrollIntoView({ behavior: state.reducedMotion ? 'auto' : 'smooth' });
+              }, 80);
+            }}
+          />
+        )}
+
         {view === 'map' && (
           <WorldMap
             completedSet={completedSet}
@@ -258,12 +326,17 @@ export const App: React.FC = () => {
 
       {/* Reset Progress Confirmation Modal */}
       {resetConfirmOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Reset progress confirmation">
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reset progress confirmation"
+        >
           <div className="modal-card modal-narrow">
             <h2>Reset Adventure Progress?</h2>
             <p>
-              This will clear all saved missions, XP, collected relics, and Code Journal unlocks in
-              this browser so you can start a fresh adventure.
+              This will clear all saved missions, XP, collected code fragments, and Code Journal
+              unlocks in this browser so you can start a fresh adventure.
             </p>
             <div className="modal-footer-actions">
               <button
@@ -279,7 +352,7 @@ export const App: React.FC = () => {
                 onClick={() => {
                   resetProgress();
                   setResetConfirmOpen(false);
-                  setView('map');
+                  setView('menu');
                 }}
               >
                 Yes, Reset Progress

@@ -201,6 +201,7 @@ export interface MissionProgressRecord {
 }
 
 export interface GameProgressState {
+  playerNickname?: string;
   missions: Record<number, MissionProgressRecord>;
   unlockedAchievements: string[];
   muted: boolean;

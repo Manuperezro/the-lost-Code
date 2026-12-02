@@ -8,9 +8,10 @@ import { sound } from '../engine/sound';
 const STORAGE_KEY = 'python_adventure_lost_code_v1';
 
 const DEFAULT_STATE: GameProgressState = {
+  playerNickname: 'ByteRunner',
   missions: {},
   unlockedAchievements: [],
-  muted: false,
+  muted: true,
   reducedMotion: false,
   teacherUnlockAll: false,
   teacherDemoBanner: false,
@@ -269,9 +270,18 @@ export function useGameProgress() {
     setState((prev) => ({ ...prev, teacherDemoBanner: !prev.teacherDemoBanner }));
   }, []);
 
+  const setPlayerNickname = useCallback((nickname: string) => {
+    const cleaned = nickname.slice(0, 18);
+    setState((prev) => ({
+      ...prev,
+      playerNickname: cleaned || 'ByteRunner',
+    }));
+  }, []);
+
   const resetProgress = useCallback(() => {
     setState((prev) => ({
       ...DEFAULT_STATE,
+      playerNickname: prev.playerNickname || 'ByteRunner',
       muted: prev.muted,
       reducedMotion: prev.reducedMotion,
     }));
@@ -292,6 +302,7 @@ export function useGameProgress() {
     saveDraftCode,
     completeMission,
     setLastPlayed,
+    setPlayerNickname,
     toggleMute,
     toggleReducedMotion,
     toggleTeacherUnlockAll,

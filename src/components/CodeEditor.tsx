@@ -7,6 +7,7 @@ interface CodeEditorProps {
   starterCode: string;
   lockedLines?: number[];
   errorLine?: number;
+  activeLine?: number;
   operatorHelpers?: string[];
   disabled?: boolean;
 }
@@ -164,6 +165,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   starterCode,
   lockedLines = [],
   errorLine,
+  activeLine,
   operatorHelpers,
   disabled = false,
 }) => {
@@ -334,10 +336,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             const lineNo = idx + 1;
             const isLocked = lockedSet.has(lineNo);
             const isError = errorLine === lineNo;
+            const isActive = activeLine === lineNo;
             return (
               <div
                 key={lineNo}
-                className={`gutter-line ${isLocked ? 'is-locked' : ''} ${isError ? 'is-error' : ''}`}
+                className={`gutter-line ${isLocked ? 'is-locked' : ''} ${isError ? 'is-error' : ''} ${
+                  isActive ? 'is-executing' : ''
+                }`}
               >
                 <span className="gutter-num">{lineNo}</span>
                 {isLocked && <Lock size={11} className="gutter-lock" />}
@@ -352,10 +357,13 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               const lineNo = idx + 1;
               const isLocked = lockedSet.has(lineNo);
               const isError = errorLine === lineNo;
+              const isActive = activeLine === lineNo;
               return (
                 <div
                   key={lineNo}
-                  className={`code-line ${isLocked ? 'is-locked' : ''} ${isError ? 'is-error' : ''}`}
+                  className={`code-line ${isLocked ? 'is-locked' : ''} ${isError ? 'is-error' : ''} ${
+                    isActive ? 'is-executing' : ''
+                  }`}
                 >
                   {highlightPythonLine(line)}
                 </div>

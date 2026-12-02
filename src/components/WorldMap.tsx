@@ -6,12 +6,13 @@ import {
   Sparkles,
   Trophy,
   Award,
-  MapPin,
   ChevronRight,
+  Zap,
 } from 'lucide-react';
 import { WORLDS } from '../data/worlds';
 import { getMissionsForWorld } from '../data/missions';
 import { ACHIEVEMENTS } from '../data/progression';
+import { BytePixelSprite, CodeFragmentSprite } from './PixelSprites';
 import { sound } from '../engine/sound';
 
 interface WorldMapProps {
@@ -24,6 +25,17 @@ interface WorldMapProps {
   onSelectMission: (missionId: number) => void;
   onOpenResults: () => void;
 }
+
+const SECTOR_CODENAMES: Record<number, string> = {
+  1: 'Sector 01 • The Broken Terminal',
+  2: 'Sector 02 • The Memory Factory',
+  3: 'Sector 03 • Data Type & Operator Lab',
+  4: 'Sector 04 • The Security Gates',
+  5: 'Sector 05 • The Robot Factory',
+  6: 'Sector 06 • Geothermal Loop Core',
+  7: 'Sector 07 • Comms & Currency Station',
+  8: 'Sector 08 • Central Supercomputer Core',
+};
 
 export const WorldMap: React.FC<WorldMapProps> = ({
   completedSet,
@@ -40,74 +52,107 @@ export const WorldMap: React.FC<WorldMapProps> = ({
   const selectedWorld = WORLDS.find((w) => w.id === selectedWorldId) ?? WORLDS[0];
   const worldMissions = getMissionsForWorld(selectedWorld.id);
   const selectedUnlocked = isWorldUnlocked(selectedWorld.id);
+  const selectedRestored = completedWorlds.includes(selectedWorld.id);
 
   const totalCompleted = completedSet.size;
   const overallPercent = Math.round((totalCompleted / 40) * 100);
 
   return (
     <div className="map-page">
-      {/* Hero Banner */}
+      {/* Futuristic City Restoration Header */}
       <section className="kingdom-banner">
         <div>
-          <span className="banner-kicker">INTERACTIVE KINGDOM MAP</span>
-          <h1>Python Adventure: The Lost Code</h1>
+          <span className="banner-kicker">
+            <Zap size={13} /> NEO-PYTHON METROPOLIS • INTERACTIVE ADVENTURE MAP
+          </span>
+          <h1>Restore the Digital City</h1>
           <p className="banner-tagline">
-            Repair the Code. Restore the World. Become a Python Hero.
+            Travel across 8 connected city sectors, repair broken Python code, and recover all Code Fragments.
           </p>
         </div>
 
         <div className="kingdom-stats">
           <div className="stat-tile">
             <span className="stat-val">{totalCompleted}/40</span>
-            <span className="stat-lbl">Fragments</span>
+            <span className="stat-lbl">Code Fragments</span>
           </div>
           <div className="stat-tile">
             <span className="stat-val">{completedWorlds.length}/8</span>
-            <span className="stat-lbl">Worlds Restored</span>
+            <span className="stat-lbl">Sectors Powered</span>
           </div>
           <div className="stat-tile">
             <span className="stat-val">{overallPercent}%</span>
-            <span className="stat-lbl">Kingdom Fixed</span>
+            <span className="stat-lbl">City Power</span>
           </div>
-          {(completedWorlds.includes(8) || totalCompleted >= 5) && (
+          {(completedWorlds.includes(8) || totalCompleted >= 3) && (
             <button type="button" className="btn-secondary btn-sm" onClick={onOpenResults}>
-              <Trophy size={15} /> Progress Report
+              <Trophy size={15} /> Final Report
             </button>
           )}
         </div>
       </section>
 
-      {/* Interactive Kingdom Map + World Detail Panel */}
+      {/* Interactive Pixel-Art City Map + Selected Sector Mission Panel */}
       <div className="map-workspace">
-        <div className="map-canvas-card" aria-label="Digital Kingdom Map">
-          <div className="map-svg-wrapper">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="map-paths-svg" aria-hidden="true">
-              {/* Terrain backdrop blobs */}
-              <ellipse cx="18" cy="60" rx="18" ry="26" fill="#064e3b" opacity="0.28" />
-              <ellipse cx="48" cy="52" rx="22" ry="32" fill="#312e81" opacity="0.28" />
-              <ellipse cx="78" cy="48" rx="18" ry="34" fill="#7f1d1d" opacity="0.22" />
-              {/* Glowing path connecting all 8 worlds */}
+        <div className="map-canvas-card" aria-label="Digital City Adventure Map">
+          <div
+            className="map-svg-wrapper has-pixel-map"
+            style={{
+              backgroundImage: "url('./assets/backgrounds/city-world-map.jpg')",
+            }}
+          >
+            <div className="map-vignette" aria-hidden="true" />
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="map-paths-svg"
+              aria-hidden="true"
+            >
+              <defs>
+                <filter id="neon-path-glow">
+                  <feGaussianBlur stdDeviation="0.9" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+              {/* Dormant dashed circuit path connecting all 8 worlds */}
               <polyline
                 points={WORLDS.map((w) => `${w.mapPosition.x},${w.mapPosition.y}`).join(' ')}
                 fill="none"
-                stroke="#334155"
+                stroke="#475569"
                 strokeWidth="1.2"
-                strokeDasharray="2 1.5"
+                strokeDasharray="2 1.6"
+                opacity="0.7"
               />
+              {/* Animated energised conduits between completed/unlocked sectors */}
               {WORLDS.slice(0, -1).map((w, idx) => {
                 const next = WORLDS[idx + 1];
                 const restored = completedWorlds.includes(w.id);
                 if (!restored) return null;
                 return (
-                  <line
-                    key={w.id}
-                    x1={w.mapPosition.x}
-                    y1={w.mapPosition.y}
-                    x2={next.mapPosition.x}
-                    y2={next.mapPosition.y}
-                    stroke={w.accentColor}
-                    strokeWidth="1.3"
-                  />
+                  <g key={w.id}>
+                    <line
+                      x1={w.mapPosition.x}
+                      y1={w.mapPosition.y}
+                      x2={next.mapPosition.x}
+                      y2={next.mapPosition.y}
+                      stroke={w.accentColor}
+                      strokeWidth="1.8"
+                      filter="url(#neon-path-glow)"
+                    />
+                    <line
+                      x1={w.mapPosition.x}
+                      y1={w.mapPosition.y}
+                      x2={next.mapPosition.x}
+                      y2={next.mapPosition.y}
+                      stroke="#ffffff"
+                      strokeWidth="0.9"
+                      strokeDasharray="2 3"
+                      className="map-energy-flow"
+                    />
+                  </g>
                 );
               })}
             </svg>
@@ -138,8 +183,9 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                   }}
                 >
                   {isCurrentLoc && (
-                    <span className="player-pin" title="Current Location">
-                      <MapPin size={13} /> You
+                    <span className="player-pin player-byte-pin" title="Current Location">
+                      <BytePixelSprite state={restored ? 'celebrating' : 'idle'} size={24} />
+                      <span>BYTE</span>
                     </span>
                   )}
                   <span className="node-circle">
@@ -152,14 +198,16 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                     )}
                   </span>
                   <span className="node-label">{w.name}</span>
-                  <span className="node-progress">{doneCount}/5</span>
+                  <span className="node-progress">
+                    {restored ? 'POWER ON' : unlocked ? `${doneCount}/5` : 'LOCKED'}
+                  </span>
                 </button>
               );
             })}
           </div>
 
           {/* Mobile/compact accessible world switcher pills */}
-          <div className="world-quick-strip" aria-label="Quick world list">
+          <div className="world-quick-strip" aria-label="Quick sector list">
             {WORLDS.map((w) => {
               const unlocked = isWorldUnlocked(w.id);
               const restored = completedWorlds.includes(w.id);
@@ -184,30 +232,52 @@ export const WorldMap: React.FC<WorldMapProps> = ({
           </div>
         </div>
 
-        {/* Selected World Mission Drawer */}
+        {/* Selected World Mission Drawer with Pixel-Art World Preview Thumbnail */}
         <aside className="world-detail-card">
+          <div
+            className={`world-preview-banner ${selectedRestored ? 'is-powered' : 'is-offline'}`}
+            style={{
+              backgroundImage: `url('./assets/backgrounds/world-${selectedWorld.id}.jpg')`,
+            }}
+          >
+            <div className="world-preview-overlay">
+              <span
+                className="world-sector-tag"
+                style={{ borderColor: selectedWorld.accentColor, color: selectedWorld.accentColor }}
+              >
+                {SECTOR_CODENAMES[selectedWorld.id] ?? `WORLD ${selectedWorld.id}`}
+              </span>
+              <span className={`sector-power-badge ${selectedRestored ? 'on' : selectedUnlocked ? 'partial' : 'off'}`}>
+                {selectedRestored ? 'ONLINE' : selectedUnlocked ? 'REPAIR IN PROGRESS' : 'LOCKED'}
+              </span>
+            </div>
+          </div>
+
           <div className="world-detail-head" style={{ borderLeftColor: selectedWorld.accentColor }}>
-            <span className="world-num-tag">WORLD {selectedWorld.id}</span>
             <h2>{selectedWorld.name}</h2>
             <p className="world-subtitle">{selectedWorld.subtitle}</p>
           </div>
 
           <p className="world-story">{selectedWorld.story}</p>
           <p className="world-obj">
-            <strong>Goal:</strong> {selectedWorld.learningObjective}
+            <strong>Mission Goal:</strong> {selectedWorld.learningObjective}
           </p>
 
           <div className="world-reward-pill">
-            <Sparkles size={15} />
+            <CodeFragmentSprite
+              size={24}
+              color={selectedWorld.accentColor}
+              collected={selectedRestored}
+            />
             <span>
-              World Reward: <strong>{selectedWorld.rewardName}</strong>
-              {completedWorlds.includes(selectedWorld.id) ? ' (Collected!)' : ''}
+              Code Fragment &amp; Relic: <strong>{selectedWorld.rewardName}</strong>
+              {selectedRestored ? ' (Recovered!)' : ''}
             </span>
           </div>
 
           {!selectedUnlocked && (
             <div className="world-locked-note">
-              <Lock size={15} /> Complete all 5 missions in World {selectedWorld.id - 1} to unlock{' '}
+              <Lock size={15} /> Restore all 5 terminals in World {selectedWorld.id - 1} to power up{' '}
               {selectedWorld.name} (or use the Teacher Menu for classroom demos).
             </div>
           )}
@@ -231,7 +301,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({
                 >
                   <div className="mli-left">
                     <span className="mli-badge">
-                      {done ? <CheckCircle2 size={16} /> : unlocked ? <Play size={14} /> : <Lock size={14} />}
+                      {done ? (
+                        <CheckCircle2 size={16} />
+                      ) : unlocked ? (
+                        <Play size={14} />
+                      ) : (
+                        <Lock size={14} />
+                      )}
                     </span>
                     <div>
                       <div className="mli-title">
@@ -248,21 +324,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({
         </aside>
       </div>
 
-      {/* Rewards & Achievements Shelf */}
-      <section className="trophy-shelf">
+      {/* Collected Code Fragments & Achievements Vault */}
+      <section className="trophy-shelf" id="achievements-section">
         <div className="shelf-block">
           <h3>
-            <Sparkles size={17} /> Collected World Relics ({completedWorlds.length}/8)
+            <Sparkles size={17} /> Recovered Code Fragments &amp; Relics ({completedWorlds.length}/8)
           </h3>
           <div className="relics-row">
             {WORLDS.map((w) => {
               const owned = completedWorlds.includes(w.id);
               return (
                 <div key={w.id} className={`relic-chip ${owned ? 'is-owned' : 'is-missing'}`}>
-                  <span className="relic-dot" style={{ background: owned ? w.accentColor : '#475569' }} />
+                  <CodeFragmentSprite size={26} color={w.accentColor} collected={owned} />
                   <div>
                     <strong>{w.rewardName}</strong>
-                    <small>{owned ? `World ${w.id} Restored` : `Restore World ${w.id}`}</small>
+                    <small>{owned ? `World ${w.id} Online` : `Restore World ${w.id}`}</small>
                   </div>
                 </div>
               );
